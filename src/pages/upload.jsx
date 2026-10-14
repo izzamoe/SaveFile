@@ -10,6 +10,7 @@ import element from '../assets/element.svg';
 import open from '../assets/open.svg';
 import drop from '../assets/drop.svg';
 import { useSkipInjectionDelay } from "react-grecaptcha-v3";
+import { uploadFile } from "../lib/r2upload";
 
 const Upload =()=> {
   const [file, setFile] = useState(null);
@@ -29,28 +30,16 @@ const Upload =()=> {
     event.preventDefault();
     setFileName("Uploading");
     setIsSubmitting(true);
-    const formData = new FormData();
-    formData.append("file", file);
-
-    xhr.open("PUT", import.meta.env.VITE_API_URL + "/", true);
-    xhr.upload.onprogress = function (e) {
-      if (e.lengthComputable) {
-        const percentComplete = Math.round((e.loaded / e.total) * 100);
-        setUploadProgress(percentComplete); // update persentase upload
-      }
-    };
-
-    xhr.onloadend = function () {
-      if (xhr.status === 200) {
-        const json = JSON.parse(xhr.response);
+    uploadFile(file, setUploadProgress)
+      .then((json) => {
         setRespon(json);
-        setFile(null)
+        setFile(null);
         setFileName(`<b>Choose file</b> or drag it here`);
         setIsSubmitting(false);
         setSize(0);
-        setUploadProgress(0); 
+        setUploadProgress(0);
         toast.success(fileName + " Successfully uploaded!", {
-          duration : 3000,
+          duration: 3000,
           style: {
             backgroundColor: "#543FD3",
             color: "white",
@@ -58,10 +47,13 @@ const Upload =()=> {
           },
           id: "copys",
         });
-      }
-    };
-
-    xhr.send(formData);
+      })
+      .catch((err) => {
+        setIsSubmitting(false);
+        setUploadProgress(0);
+        setFileName(file ? file.name : null);
+        toast.error("Upload gagal: " + err.message);
+      });
   };
 
   const onVerify = useCallback(()=>{
@@ -112,7 +104,7 @@ const Upload =()=> {
   }
 
   const convertSize = (size) => {
-    const units = ['bytes', 'KB', 'MB', 'GB'];
+    const units = ['bytes', 'KB', 'MB', 'GB', 'TB'];
     let unitIndex = 0;
 
     while (size >= 1024 && unitIndex < units.length - 1) {
