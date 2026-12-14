@@ -50,9 +50,9 @@ const Upload =()=> {
       })
       .catch((err) => {
         setIsSubmitting(false);
-        setUploadProgress(0);
+        if (!err.resumable) setUploadProgress(0);
         setFileName(file ? file.name : null);
-        toast.error("Upload gagal: " + err.message);
+        toast.error(err.resumable ? err.message : "Upload gagal: " + err.message);
       });
   };
 
