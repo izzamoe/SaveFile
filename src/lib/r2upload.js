@@ -1,8 +1,8 @@
 const SIGN = import.meta.env.VITE_SIGN_URL;
 const MIB = 1024 * 1024;
-const SINGLE_MAX = 90 * MIB;
 const PART = 5 * MIB;
-const PARALLEL = 2;
+const SINGLE_MAX = PART;
+const PARALLEL = 3;
 const ATTEMPTS = 3;
 const sessions = new WeakMap();
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
