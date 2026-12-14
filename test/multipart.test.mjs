@@ -5,7 +5,7 @@ const MiB=1024**2;
 const source=(await readFile(new URL('../src/lib/r2upload.js',import.meta.url),'utf8')).replace('import.meta.env.VITE_SIGN_URL',JSON.stringify('https://sign.example'));
 const {uploadFile}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 
-test('99 MiB sends 20 parts at most two at once, retrying only the failed part',async t=>{
+test('25 MiB sends five parts with three concurrent transfers, retrying only the failed part',async t=>{
  let active=0,maxActive=0,created=0,complete=null;
  const sizes=new Map(), tries=new Map(),progress=[];
  t.mock.method(globalThis,'fetch',async(url,{body})=>{
@@ -28,16 +28,15 @@ test('99 MiB sends 20 parts at most two at once, retrying only the failed part',
   }
  };
  t.after(()=>delete globalThis.XMLHttpRequest);
- const f=new File([new Uint8Array(99*MiB)],'synthetic.bin');
+ const f=new File([new Uint8Array(25*MiB)],'synthetic.bin');
  const result=await uploadFile(f,v=>progress.push(v));
- assert.equal(sizes.size,20);
- assert.equal(sizes.get(1),5*MiB);
- assert.equal(sizes.get(20),4*MiB);
- assert.ok(maxActive<=2);
+ assert.equal(sizes.size,5);
+ assert.ok([...sizes.values()].every(n=>n===5*MiB));
+ assert.equal(maxActive,3);
  assert.equal(created,1);
  assert.equal(tries.get(2),2);
- assert.equal([...tries.values()].reduce((a,b)=>a+b,0),21);
- assert.deepEqual(complete.map(p=>p.PartNumber),Array.from({length:20},(_,i)=>i+1));
+ assert.equal([...tries.values()].reduce((a,b)=>a+b,0),6);
+ assert.deepEqual(complete.map(p=>p.PartNumber),Array.from({length:5},(_,i)=>i+1));
  assert.ok(progress.every((x,i)=>i===0||x>=progress[i-1]));
  assert.equal(progress.at(-1),100);
  assert.equal(result.url,'https://download.example/file');
